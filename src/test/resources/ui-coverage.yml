@@ -1,0 +1,38 @@
+ui-coverage:
+  output-dir: target/ui-coverage
+  base-url: http://localhost:4200
+  # Angular SPA: routes change without page loads, lists and forms render after XHR
+  scan-on: EVERY_ACTION
+  known-pages:
+    - /
+    - /tag/{tag}
+    - /login
+    - /register
+    - /settings
+    - /editor
+    - /editor/{slug}
+    - /article/{slug}
+    - /profile/{username}
+    - /profile/{username}/favorites
+  # slugs and usernames are not ids/uuids — the built-in rules don't catch them
+  url-patterns:
+    - "^/article/[^/]+$ -> /article/{slug}"
+    - "^/editor/[^/]+$ -> /editor/{slug}"
+    - "^/profile/[^/]+/favorites$ -> /profile/{username}/favorites"
+    - "^/profile/[^/]+$ -> /profile/{username}"
+    - "^/tag/[^/]+$ -> /tag/{tag}"
+  ignore-selectors:
+    - ".banner p a"          # links to GitHub in the demo banner
+  page-objects:
+    scan-paths:
+      - src/test/java
+    base-packages:
+      - ru.negorkin.playground.conduit.pages
+  analytics:
+    files:
+      - src/test/resources/analytics/pages.csv
+      - src/test/resources/analytics/clicks.csv
+  thresholds:
+    pages: 80
+    elements: 50
+    fail-on-threshold: false

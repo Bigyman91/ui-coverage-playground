@@ -1,0 +1,124 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>ru.negorkin</groupId>
+    <artifactId>ui-coverage-playground</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <name>UI coverage playground :: Conduit</name>
+    <description>Selenide + TestNG suite against a real app (RealWorld Conduit), used to try UiAssistantForAQA
+        the way a team would: added as a plain dependency, no special test code</description>
+
+    <properties>
+        <maven.compiler.release>17</maven.compiler.release>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+
+        <ui-coverage.version>0.1.0-SNAPSHOT</ui-coverage.version>
+        <selenide.version>7.19.1</selenide.version>
+        <testng.version>7.12.0</testng.version>
+        <assertj.version>3.26.3</assertj.version>
+
+        <conduit.url>http://localhost:4200</conduit.url>
+        <conduit.api>http://localhost:8080</conduit.api>
+        <headless>true</headless>
+        <forks>2</forks>
+        <reuseForks>false</reuseForks>
+
+        <!-- one id per build, shared by all forks (merge step) -->
+        <maven.build.timestamp.format>yyyyMMddHHmmssSSS</maven.build.timestamp.format>
+        <coverage.runId>${maven.build.timestamp}</coverage.runId>
+    </properties>
+
+    <dependencies>
+        <dependency>
+            <groupId>ru.negorkin</groupId>
+            <artifactId>ui-coverage-testng</artifactId>
+            <version>${ui-coverage.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- inspector: element dump + PageObject drafts (off unless ui-coverage.inspector.enabled=true) -->
+        <dependency>
+            <groupId>ru.negorkin</groupId>
+            <artifactId>ui-coverage-inspector</artifactId>
+            <version>${ui-coverage.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>com.codeborne</groupId>
+            <artifactId>selenide</artifactId>
+            <version>${selenide.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.testng</groupId>
+            <artifactId>testng</artifactId>
+            <version>${testng.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <version>${assertj.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.slf4j</groupId>
+            <artifactId>slf4j-simple</artifactId>
+            <version>2.0.16</version>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <version>3.5.2</version>
+                <configuration>
+                    <systemPropertyVariables>
+                        <conduit.url>${conduit.url}</conduit.url>
+                        <conduit.api>${conduit.api}</conduit.api>
+                        <selenide.headless>${headless}</selenide.headless>
+                    </systemPropertyVariables>
+                </configuration>
+                <executions>
+                    <!-- 1. UI tests, a fresh JVM per test class, ${forks} at a time -->
+                    <execution>
+                        <id>default-test</id>
+                        <configuration>
+                            <forkCount>${forks}</forkCount>
+                            <reuseForks>${reuseForks}</reuseForks>
+                            <argLine>-Dui-coverage.run-id=${coverage.runId}</argLine>
+                            <excludes>
+                                <exclude>**/MergeCoverage.java</exclude>
+                                <exclude>**/BaseUiTest.java</exclude>
+                            </excludes>
+                        </configuration>
+                    </execution>
+                    <!-- 2. merge the forks' snapshots into one report, apply thresholds -->
+                    <execution>
+                        <id>merge-coverage</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <testFailureIgnore>false</testFailureIgnore>
+                            <includes>
+                                <include>**/MergeCoverage.java</include>
+                            </includes>
+                            <systemPropertyVariables>
+                                <ui-coverage.enabled>false</ui-coverage.enabled>
+                                <coverage.run-id>${coverage.runId}</coverage.run-id>
+                            </systemPropertyVariables>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>
