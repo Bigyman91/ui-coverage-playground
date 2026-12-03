@@ -1,18 +1,22 @@
 # ui-coverage-playground
 
-Полигон для [UiAssistantForAQA](../UiAssistantForAQA): обычный набор Selenide + TestNG тестов против
-настоящего приложения — **Conduit** ([RealWorld](https://github.com/realworld-apps/realworld), клон Medium).
-Библиотека подключена так, как её подключила бы команда: одна зависимость + `ui-coverage.yml`,
-без специального кода в тестах.
+Полигон для [UiAssistantForAQA](../UiAssistantForAQA): обычные Selenide-тесты против настоящих приложений.
+Библиотека подключена так, как её подключила бы команда: зависимости + конфиг, без специального кода в тестах.
+Что найдено по ходу — в [FINDINGS.md](FINDINGS.md).
 
-Что найдено в библиотеке по ходу — в [FINDINGS.md](FINDINGS.md).
+Два набора, разные раннеры — поэтому это два независимых Maven-модуля, а не reactor:
+
+| Набор | Приложение | Раннер | Каталог |
+|---|---|---|---|
+| **Conduit** | Angular (RealWorld, клон Medium) | TestNG, `ui-coverage.yml` | корень репозитория |
+| **React** | react-admin demo + локальный lab-стенд | JUnit 5 + Spring Boot + Allure | [react-suite/](react-suite/) |
 
 ## Что нужно
 
 - Java 17+, Node 20+, Google Chrome, git. Docker не нужен.
 - Библиотека в локальном Maven-репозитории: `cd ../UiAssistantForAQA && ./mvnw install -DskipTests`
 
-## Запуск
+## Запуск: Conduit (Angular)
 
 ```bash
 apps/conduit/setup.sh     # один раз: скачать (закреплённые коммиты) и собрать Conduit
@@ -25,7 +29,19 @@ apps/conduit/stop.sh
 
 Параметры: `-Dheadless=false` (видеть браузер), `-Dforks=1`, `-Dconduit.url=...`, `-Dconduit.api=...`.
 
-## Приложение
+## Запуск: React
+
+```bash
+apps/react-admin/setup.sh && apps/react-admin/start.sh   # react-admin demo «Posters Galore», :5173
+apps/react-lab/setup.sh   && apps/react-lab/start.sh     # iframe / Shadow DOM / диалоги, :5174
+cd react-suite && ../mvnw test                           # 15 тестов, JUnit 5 + Spring + Allure
+```
+
+Отчёты: `react-suite/target/ui-coverage/report.html` (покрытие) и `react-suite/target/allure-report/`
+(Allure: `npx allure-commandline@2.46.2 generate react-suite/allure-results -o react-suite/target/allure-report`).
+Подробности — в [react-suite/README.md](react-suite/README.md).
+
+## Приложение Conduit
 
 | | Репозиторий | Что патчится в `setup.sh` |
 |---|---|---|
@@ -35,7 +51,7 @@ apps/conduit/stop.sh
 Маршруты: `/`, `/tag/{tag}`, `/login`, `/register`, `/settings`, `/editor`, `/editor/{slug}`,
 `/article/{slug}`, `/profile/{username}`, `/profile/{username}/favorites`.
 
-## Тесты
+## Тесты Conduit
 
 ```
 src/test/java/ru/negorkin/playground/conduit/
@@ -62,4 +78,3 @@ src/test/java/ru/negorkin/playground/conduit/
 ./mvnw test -Dui-coverage.inspector.enabled=true   # результат собирается из всех форков
 tools/check-inspector.sh    # компилирует сгенерированные PageObject и проверяет их локаторы на живом приложении
 ```
-

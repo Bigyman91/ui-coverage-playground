@@ -1,0 +1,156 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 https://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <!-- Standalone module (built with -f, not as part of a reactor): it lives in the playground so the
+         Conduit suite and the React suites share the apps/ folder and FINDINGS.md. -->
+    <parent>
+        <groupId>org.springframework.boot</groupId>
+        <artifactId>spring-boot-starter-parent</artifactId>
+        <version>3.5.0</version>
+        <relativePath/>
+    </parent>
+
+    <groupId>ru.negorkin</groupId>
+    <artifactId>react-suite</artifactId>
+    <version>1.0-SNAPSHOT</version>
+    <name>UI coverage playground :: React</name>
+    <description>Selenide + JUnit 5 + Spring Boot + Allure suite against react-admin demo and a local React lab page,
+        used to try UiAssistantForAQA on React: portals, MUI dialogs, iframes, shadow DOM</description>
+
+    <properties>
+        <java.version>17</java.version>
+        <ui-coverage.version>0.1.0-SNAPSHOT</ui-coverage.version>
+        <selenide.version>7.19.1</selenide.version>
+        <allure.version>2.35.6</allure.version>
+
+        <react.url>http://localhost:5173</react.url>
+        <react-lab.url>http://localhost:5174</react-lab.url>
+        <headless>true</headless>
+        <forks>2</forks>
+        <reuseForks>false</reuseForks>
+
+        <maven.build.timestamp.format>yyyyMMddHHmmssSSS</maven.build.timestamp.format>
+        <coverage.runId>${maven.build.timestamp}</coverage.runId>
+    </properties>
+
+    <dependencies>
+        <!-- coverage: Spring starter (config from application.yml) + JUnit 5 integration + Allure -->
+        <dependency>
+            <groupId>ru.negorkin</groupId>
+            <artifactId>ui-coverage-spring-boot-starter</artifactId>
+            <version>${ui-coverage.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>ru.negorkin</groupId>
+            <artifactId>ui-coverage-junit5</artifactId>
+            <version>${ui-coverage.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>ru.negorkin</groupId>
+            <artifactId>ui-coverage-allure</artifactId>
+            <version>${ui-coverage.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <!-- inspector: element dump + PageObject drafts (off unless ui-coverage.inspector.enabled=true) -->
+        <dependency>
+            <groupId>ru.negorkin</groupId>
+            <artifactId>ui-coverage-inspector</artifactId>
+            <version>${ui-coverage.version}</version>
+            <scope>test</scope>
+        </dependency>
+
+        <!-- Allure: JUnit 5 adapter + aspectj weaver (@Step, @Attachment) -->
+        <dependency>
+            <groupId>io.qameta.allure</groupId>
+            <artifactId>allure-junit5</artifactId>
+            <version>${allure.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.aspectj</groupId>
+            <artifactId>aspectjweaver</artifactId>
+            <version>1.9.22.1</version>
+            <scope>test</scope>
+        </dependency>
+
+        <dependency>
+            <groupId>com.codeborne</groupId>
+            <artifactId>selenide</artifactId>
+            <version>${selenide.version}</version>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.assertj</groupId>
+            <artifactId>assertj-core</artifactId>
+            <scope>test</scope>
+        </dependency>
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-test</artifactId>
+            <scope>test</scope>
+        </dependency>
+    </dependencies>
+
+    <build>
+        <plugins>
+            <plugin>
+                <groupId>org.springframework.boot</groupId>
+                <artifactId>spring-boot-maven-plugin</artifactId>
+                <configuration>
+                    <skip>true</skip>
+                </configuration>
+            </plugin>
+
+            <plugin>
+                <groupId>org.apache.maven.plugins</groupId>
+                <artifactId>maven-surefire-plugin</artifactId>
+                <configuration>
+                    <systemPropertyVariables>
+                        <react.url>${react.url}</react.url>
+                        <react-lab.url>${react-lab.url}</react-lab.url>
+                        <selenide.headless>${headless}</selenide.headless>
+                    </systemPropertyVariables>
+                    <argLine>
+                        -javaagent:${settings.localRepository}/org/aspectj/aspectjweaver/1.9.22.1/aspectjweaver-1.9.22.1.jar
+                        -Dui-coverage.run-id=${coverage.runId}
+                    </argLine>
+                </configuration>
+                <executions>
+                    <!-- 1. UI tests, a fresh JVM per test class, ${forks} at a time -->
+                    <execution>
+                        <id>default-test</id>
+                        <configuration>
+                            <forkCount>${forks}</forkCount>
+                            <reuseForks>${reuseForks}</reuseForks>
+                            <excludes>
+                                <exclude>**/BaseUiTest.java</exclude>
+                            </excludes>
+                        </configuration>
+                    </execution>
+                    <!-- 2. merge the forks' snapshots into one report, apply thresholds -->
+                    <execution>
+                        <id>merge-coverage</id>
+                        <phase>test</phase>
+                        <goals>
+                            <goal>test</goal>
+                        </goals>
+                        <configuration>
+                            <includes>
+                                <include>**/MergeCoverage.java</include>
+                            </includes>
+                            <systemPropertyVariables>
+                                <ui-coverage.enabled>false</ui-coverage.enabled>
+                                <!-- the merge step is not a UI test: keep it out of the Allure report -->
+                                <allure.results.directory>${project.build.directory}/allure-results-merge</allure.results.directory>
+                            </systemPropertyVariables>
+                        </configuration>
+                    </execution>
+                </executions>
+            </plugin>
+        </plugins>
+    </build>
+</project>

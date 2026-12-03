@@ -7,3 +7,5 @@ apps/*/.work/
 .DS_Store
 *.log
 allure-results/
+**/allure-results/
+node_modules/

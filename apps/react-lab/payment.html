@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Rating frame</title></head>
+<body style="font-family: system-ui, sans-serif; margin: 8px">
+<p>Frame with its own url — a page of its own for the coverage report.</p>
+<input id="comment" name="comment" placeholder="Comment" data-testid="frame-comment">
+<button id="submit" data-testid="frame-submit">Submit</button>
+<output id="result"></output>
+<script>
+    document.getElementById('submit').addEventListener('click', () => {
+        document.getElementById('result').textContent = 'sent: ' + document.getElementById('comment').value;
+    });
+</script>
+</body>
+</html>

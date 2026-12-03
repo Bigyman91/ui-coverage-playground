@@ -1,0 +1,50 @@
+spring:
+  main:
+    banner-mode: off
+  output:
+    ansi:
+      enabled: never
+
+app:
+  react:
+    url: http://localhost:5173
+
+ui-coverage:
+  output-dir: target/ui-coverage
+  base-url: ${app.react.url}
+  # SPA + react-admin portals (.MuiPopover / .MuiMenu rendered into <body>): rescan after every action
+  scan-on: EVERY_ACTION
+  known-pages:
+    - /login
+    - /
+    - /customers
+    - /customers/create
+    - /customers/{id}
+    - /orders
+    - /orders/{id}
+    - /products
+    - /products/create
+    - /products/{id}
+    - /reviews
+    - /reviews/{id}
+    - /segments
+    - /lab.html
+    - /lab.html::#rating-frame
+  url-patterns:
+    - "^/customers/(?!create$)[^/]+$ -> /customers/{id}"
+    - "^/orders/[^/]+$ -> /orders/{id}"
+    - "^/products/(?!create$)[^/]+$ -> /products/{id}"
+    - "^/reviews/[^/]+$ -> /reviews/{id}"
+  ignore-selectors:
+    - ".MuiBackdrop-root"          # modal backdrop: not an element a test is expected to touch
+    - "svg"                        # MUI icons: every <svg> is "interactive" for the inspector only
+  page-objects:
+    scan-paths:
+      - src/test/java
+    base-packages:
+      - ru.negorkin.playground.react.pages
+  thresholds:
+    # the suite is deliberately not exhaustive: the goal is to see every status in the report
+    pages: 0
+    elements: 0
+    fail-on-threshold: false

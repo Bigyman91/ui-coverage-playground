@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <title>React lab — coverage edges</title>
+    <style>
+        body { font-family: system-ui, sans-serif; margin: 24px; }
+        section { border-bottom: 1px solid #ddd; padding: 12px 0 20px; }
+        h2 { font-size: 16px; }
+        button, input { font-size: 14px; padding: 4px 8px; }
+        #ping { min-height: 1.2em; }
+        iframe { width: 420px; height: 120px; border: 1px solid #bbb; }
+    </style>
+</head>
+<body>
+<h1>React lab</h1>
+
+<section id="form-block">
+    <h2>Plain form</h2>
+    <label for="lab-email">Email</label>
+    <input id="lab-email" name="email" data-testid="lab-email">
+    <button id="subscribe" disabled>Subscribe</button>
+    <output id="ping"></output>
+</section>
+
+<section id="frame-block">
+    <h2>iframe with its own url</h2>
+    <iframe id="rating-frame" name="rating-frame" src="./payment.html" data-testid="rating-frame"></iframe>
+</section>
+
+<section id="srcdoc-block">
+    <h2>iframe without a url (srcdoc)</h2>
+    <iframe id="card-frame" name="card-frame" srcdoc="
+        <body style='font-family: sans-serif; margin: 8px'>
+            <input id='card-number' name='card-number' placeholder='Card number' data-testid='card-number'>
+            <button id='pay' data-testid='pay'>Pay</button>
+            <output id='pay-result'></output>
+            <script>
+                document.getElementById('pay').addEventListener('click', () => {
+                    document.getElementById('pay-result').textContent = 'paid';
+                });
+            </script>
+        </body>"></iframe>
+</section>
+
+<section id="shadow-block">
+    <h2>Shadow DOM web component</h2>
+    <rating-widget id="rating" data-testid="rating-widget"></rating-widget>
+</section>
+
+<section id="modal-block">
+    <h2>Dialog that is always in the DOM</h2>
+    <button id="open-always" data-testid="open-always">Open help</button>
+    <div id="help-dialog" role="dialog" hidden data-testid="help-dialog">
+        <p>Everything here is rendered up front and only toggled with <code>hidden</code>.</p>
+        <button id="help-inner" data-testid="help-inner">Inner action</button>
+        <button id="help-close" data-testid="help-close">Close</button>
+    </div>
+</section>
+
+<section id="nested-block">
+    <h2>Dialog inside a dialog</h2>
+    <button id="open-nested" data-testid="open-nested">Open outer</button>
+</section>
+
+<template id="nested-dialog-template">
+    <div id="outer-dialog" role="dialog" data-testid="outer-dialog">
+        <h3>Outer</h3>
+        <input id="outer-note" name="outer-note" data-testid="outer-note">
+        <button id="open-inner" data-testid="open-inner">Open inner</button>
+        <button id="outer-close" data-testid="outer-close">Close</button>
+    </div>
+</template>
+
+<template id="inner-dialog-template">
+    <div id="inner-dialog" role="dialog" data-testid="inner-dialog">
+        <h3>Inner</h3>
+        <input id="inner-note" name="inner-note" data-testid="inner-note">
+        <button id="inner-confirm" data-testid="inner-confirm">Confirm</button>
+        <button id="inner-close" data-testid="inner-close">Close</button>
+    </div>
+</template>
+
+<script>
+    // plain form: the button becomes enabled only when the email looks right
+    const email = document.getElementById('lab-email');
+    const subscribe = document.getElementById('subscribe');
+    email.addEventListener('input', () => {
+        subscribe.disabled = !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email.value);
+    });
+    subscribe.addEventListener('click', () => {
+        document.getElementById('ping').textContent = 'subscribed: ' + email.value;
+    });
+
+    // shadow-DOM component: its buttons are invisible to document.querySelector
+    customElements.define('rating-widget', class extends HTMLElement {
+        constructor() {
+            super();
+            const root = this.attachShadow({ mode: 'open' });
+            root.innerHTML = `
+                <style>button { margin-right: 4px }</style>
+                <span>Rate:</span>
+                <button part="star" data-testid="star-1">1</button>
+                <button part="star" data-testid="star-2">2</button>
+                <button part="star" data-testid="star-3">3</button>
+                <output id="rating-value"></output>`;
+            root.querySelectorAll('button').forEach(button =>
+                button.addEventListener('click', () => {
+                    root.getElementById('rating-value').textContent = ' ' + button.textContent + '/3';
+                }));
+        }
+    });
+
+    // dialog that is always in the DOM
+    const helpDialog = document.getElementById('help-dialog');
+    document.getElementById('open-always').addEventListener('click', () => { helpDialog.hidden = false; });
+    document.getElementById('help-close').addEventListener('click', () => { helpDialog.hidden = true; });
+
+    // nested dialogs, cloned from templates as a portal-like app would do
+    const mount = (templateId, afterOpen) => {
+        const node = document.getElementById(templateId).content.cloneNode(true);
+        document.body.appendChild(node);
+        afterOpen?.(document.body.lastElementChild);
+    };
+    document.getElementById('open-nested').addEventListener('click', () =>
+        mount('nested-dialog-template', outer => {
+            document.getElementById('outer-close').addEventListener('click', () => outer.remove());
+            document.getElementById('open-inner').addEventListener('click', () =>
+                mount('inner-dialog-template', inner => {
+                    document.getElementById('inner-close').addEventListener('click', () => inner.remove());
+                    document.getElementById('inner-confirm').addEventListener('click', () => {
+                        document.getElementById('inner-note').value = 'confirmed';
+                        inner.remove();
+                    });
+                }));
+        }));
+</script>
+</body>
+</html>
